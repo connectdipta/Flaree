@@ -6,14 +6,14 @@ import toast from "react-hot-toast";
 import { useRouter, usePathname } from "next/navigation";
 
 export default function NotificationSystem() {
-  const { user } = useAuth();
+  const { user, dbUser } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const lastUnreadCount = useRef<number>(0);
   const [isFirstLoad, setIsFirstLoad] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !dbUser) return;
 
     const checkNotifications = async () => {
       try {
@@ -65,7 +65,7 @@ export default function NotificationSystem() {
     checkNotifications();
 
     return () => clearInterval(interval);
-  }, [user, pathname, router, isFirstLoad]);
+  }, [user, dbUser, pathname, router, isFirstLoad]);
 
   return null;
 }

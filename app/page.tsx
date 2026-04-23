@@ -20,16 +20,32 @@ export default function Home() {
   useEffect(() => {
     if (!authLoading && !user) {
       router.push("/login");
+      return;
     }
-    if (user) {
+
+    if (!authLoading && user && !dbUser) {
+      router.push("/signup");
+      return;
+    }
+
+    if (user && dbUser) {
       fetchMatches(user.uid);
     }
-  }, [user, authLoading, router]);
+  }, [user, dbUser, authLoading, router]);
 
   const fetchMatches = async (uid: string) => {
     try {
       setLoading(true);
       const res = await fetch(`/api/discover?uid=${uid}`);
+
+      if (!res.ok) {
+        if (res.status === 404) {
+          router.push("/signup");
+          return;
+        }
+        throw new Error("Failed to fetch discover profiles");
+      }
+
       const data = await res.json();
       if (data.users) {
         setPotentialMatches(data.users);

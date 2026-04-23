@@ -19,6 +19,20 @@ import Image from "next/image";
 import Logo from "../../../components/Logo";
 
 export default function SignupPage() {
+    const createGoogleProvider = () => {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      return provider;
+    };
+
+    const shouldFallbackToRedirect = (code?: string) => {
+      return [
+        "auth/popup-blocked",
+        "auth/cancelled-popup-request",
+        "auth/popup-closed-by-user",
+      ].includes(code || "");
+    };
+
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -45,8 +59,15 @@ export default function SignupPage() {
   const completeGoogleIdentity = async (user: User, loadId?: string) => {
     setFirebaseUser(user);
 
-    const res = await fetch(`/api/user/${user.uid}`);
+    const res = await fetch(`/api/user/${user.uid}?allowMissing=1`);
     if (res.ok) {
+      const data = await res.json();
+      if (!data.user) {
+        if (user.displayName) setName(user.displayName);
+        if (loadId) toast.success("Identity linked.", { id: loadId });
+        setStep(2);
+        return;
+      }
       if (loadId) toast.success("Identity recognized.", { id: loadId });
       window.location.href = "/";
       return;
@@ -81,11 +102,14 @@ export default function SignupPage() {
       const user = userCredential.user;
       setFirebaseUser(user);
 
-      const res = await fetch(`/api/user/${user.uid}`);
+      const res = await fetch(`/api/user/${user.uid}?allowMissing=1`);
       if (res.ok) {
-        toast.success("Welcome back.", { id: loadId });
-        window.location.href = "/";
-        return;
+        const data = await res.json();
+        if (data.user) {
+          toast.success("Welcome back.", { id: loadId });
+          window.location.href = "/";
+          return;
+        }
       }
 
       toast.success("Account initialized.", { id: loadId });
@@ -100,25 +124,29 @@ export default function SignupPage() {
   const handleGoogleSignup = async () => {
     setLoading(true);
     const loadId = toast.loading("Connecting to Google...");
+    const isLocalhost =
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1");
+
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      
-      const userCredential = await signInWithPopup(auth, provider);
-      await completeGoogleIdentity(userCredential.user, loadId);
+      const provider = createGoogleProvider();
+
+      if (isLocalhost) {
+        // On localhost: use popup (fast, convenient for development)
+        const userCredential = await signInWithPopup(auth, provider);
+        await completeGoogleIdentity(userCredential.user, loadId);
+      } else {
+        // On production: always use redirect (popups are blocked in deployed envs)
+        toast.loading("Redirecting to Google...", { id: loadId });
+        await signInWithRedirect(auth, provider);
+        // Page will reload after redirect returns — handled in useEffect above
+      }
     } catch (err: any) {
       console.error("Google Signup Error:", err);
-      
-      if (err?.code === "auth/popup-blocked" || err?.code === "auth/cancelled-popup-request") {
-        toast.loading("Popup blocked. Redirecting to Google...", { id: loadId });
-        const provider = new GoogleAuthProvider();
-        // We don't set loading to false here because we want the spinner to stay until the page unloads
-        await signInWithRedirect(auth, provider);
-        return;
-      }
-      
       toast.error(err.message || "Signup failed", { id: loadId });
       setLoading(false);
+
     }
   };
 

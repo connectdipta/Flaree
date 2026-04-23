@@ -50,6 +50,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
 
+      // Common case for brand-new Firebase users: not yet present in MongoDB.
+      if (tokenRes.status === 404) {
+        setDbUser(null);
+        setToken(null);
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("flaree_token");
+        }
+        return;
+      }
+
       // Fallback: user might not exist in DB yet (new signup)
       const res = await fetch(`/api/user/${firebaseUser.uid}`);
       if (res.ok) {
@@ -98,7 +108,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !dbUser) return;
 
     const reportActivity = async () => {
       try {
@@ -116,7 +126,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     reportActivity();
     const interval = setInterval(reportActivity, 30000);
     return () => clearInterval(interval);
-  }, [user, getAuthHeaders]);
+  }, [user, dbUser, getAuthHeaders]);
 
   return (
     <AuthContext.Provider value={{ user, dbUser, token, loading, refreshDbUser, getAuthHeaders }}>

@@ -11,12 +11,17 @@ export async function GET(
   try {
     await connectToDatabase();
     const { uid } = await params;
+    const { searchParams } = new URL(req.url);
+    const allowMissing = searchParams.get("allowMissing") === "1";
     console.log("Fetching user profile for UID:", uid);
 
     const user = await User.findOne({ firebaseUid: uid });
     console.log("User found in database:", user ? "YES" : "NO");
 
     if (!user) {
+      if (allowMissing) {
+        return NextResponse.json({ user: null, exists: false });
+      }
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 

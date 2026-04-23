@@ -5,6 +5,7 @@ import { auth } from "../../../lib/firebase";
 import {
   getRedirectResult,
   GoogleAuthProvider,
+  onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -12,15 +13,44 @@ import {
 import Link from "next/link";
 import toast from "react-hot-toast";
 import Logo from "../../../components/Logo";
+import { useAuth } from "../../../context/AuthContext";
 
 export default function LoginPage() {
+  const { user, dbUser, loading: authLoading } = useAuth();
+  const [redirecting, setRedirecting] = useState(false);
+
+    const createGoogleProvider = () => {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      return provider;
+    };
+
+    const shouldFallbackToRedirect = (code?: string) => {
+      return [
+        "auth/popup-blocked",
+        "auth/cancelled-popup-request",
+        "auth/popup-closed-by-user",
+      ].includes(code || "");
+    };
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   const completeLoginFlow = async (uid: string, loadId?: string) => {
-    const res = await fetch(`/api/user/${uid}`);
+    const res = await fetch(`/api/user/${uid}?allowMissing=1`);
+
+    if (!res.ok) {
+      throw new Error("Failed to validate account");
+    }
+
     const data = await res.json();
+
+    if (!data.user) {
+      if (loadId) toast("Profile setup required. Complete signup.", { id: loadId });
+      window.location.href = "/signup";
+      return;
+    }
 
     if (data.user?.role === "admin") {
       if (loadId) toast.success("Administrator session initiated.", { id: loadId });
@@ -33,6 +63,8 @@ export default function LoginPage() {
   };
 
   useEffect(() => {
+    let disposed = false;
+
     const handleRedirectAuth = async () => {
       try {
         const result = await getRedirectResult(auth);
@@ -44,8 +76,47 @@ export default function LoginPage() {
       }
     };
 
+    const continueIfAuthenticated = async () => {
+      const current = auth.currentUser;
+      if (!current || disposed || redirecting) return;
+      setRedirecting(true);
+      const loadId = toast.loading("Resuming authenticated session...");
+      await completeLoginFlow(current.uid, loadId);
+    };
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser || disposed || redirecting) return;
+      setRedirecting(true);
+      const loadId = toast.loading("Completing Google sign-in...");
+      await completeLoginFlow(firebaseUser.uid, loadId);
+    });
+
     handleRedirectAuth();
-  }, []);
+    continueIfAuthenticated();
+
+    return () => {
+      disposed = true;
+      unsubscribe();
+    };
+  }, [redirecting]);
+
+  useEffect(() => {
+    if (authLoading || redirecting) return;
+    if (!user) return;
+
+    setRedirecting(true);
+
+    if (dbUser) {
+      if (dbUser.role === "admin") {
+        window.location.href = "/admin/dashboard";
+      } else {
+        window.location.href = "/";
+      }
+      return;
+    }
+
+    window.location.href = "/signup";
+  }, [user, dbUser, authLoading, redirecting]);
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,17 +124,7 @@ export default function LoginPage() {
     const loadId = toast.loading("Authenticating...");
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-      const res = await fetch(`/api/user/${user.uid}`);
-      const data = await res.json();
-
-      if (data.user?.role === "admin") {
-        toast.success("Administrator session initiated.", { id: loadId });
-        window.location.href = "/admin/dashboard";
-      } else {
-        toast.success("Access granted. Welcome back.", { id: loadId });
-        window.location.href = "/";
-      }
+      await completeLoginFlow(userCredential.user.uid, loadId);
     } catch (err: any) {
       toast.error(err.message || "Authentication failed", { id: loadId });
     } finally {
@@ -74,26 +135,28 @@ export default function LoginPage() {
   const handleGoogleLogin = async () => {
     setLoading(true);
     const loadId = toast.loading("Establishing Google connection...");
+    const isLocalhost =
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1");
+
     try {
-      const provider = new GoogleAuthProvider();
-      // Force custom parameters if needed (optional)
-      provider.setCustomParameters({ prompt: 'select_account' });
-      
-      const userCredential = await signInWithPopup(auth, provider);
-      await completeLoginFlow(userCredential.user.uid, loadId);
+      const provider = createGoogleProvider();
+
+      if (isLocalhost) {
+        // On localhost: use popup (fast, convenient for development)
+        const userCredential = await signInWithPopup(auth, provider);
+        await completeLoginFlow(userCredential.user.uid, loadId);
+      } else {
+        // On production: always use redirect (popups are blocked in deployed envs)
+        toast.loading("Redirecting to Google...", { id: loadId });
+        await signInWithRedirect(auth, provider);
+        // Page will reload after redirect returns — handled in useEffect above
+      }
     } catch (err: any) {
       console.error("Google Login Error:", err);
-      
-      if (err?.code === "auth/popup-blocked" || err?.code === "auth/cancelled-popup-request") {
-        toast.loading("Popup blocked. Redirecting to Google...", { id: loadId });
-        const provider = new GoogleAuthProvider();
-        // We don't set loading to false here because we want the spinner to stay until the page unloads
-        await signInWithRedirect(auth, provider);
-        return;
-      }
-      
-      toast.error(err.message || "Google link failed", { id: loadId });
-      setLoading(false); // Only clear loading if we didn't redirect
+      toast.error(err.message || "Google login failed", { id: loadId });
+      setLoading(false);
     }
   };
 
