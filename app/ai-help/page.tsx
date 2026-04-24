@@ -66,12 +66,21 @@ export default function AIHelpCenter() {
       });
 
       const data = await res.json();
-      
-      if (!res.ok) throw new Error(data.error || "Failed to fetch AI response");
 
-      setMessages(prev => [...prev, { id: Date.now().toString(), role: "ai", content: data.text }]);
+      const aiText = data?.text || "I am having a temporary connection issue. Please try again. 🔥";
+      setMessages(prev => [...prev, { id: Date.now().toString(), role: "ai", content: aiText }]);
+
+      if (!res.ok) {
+        toast.error("Intelligence service is currently degraded. Showing fallback response.");
+      }
     } catch (error) {
       console.error(error);
+      const fallbackMessage: Message = {
+        id: Date.now().toString(),
+        role: "ai",
+        content: "I am temporarily offline right now. Please try again in a moment. 🔥",
+      };
+      setMessages(prev => [...prev, fallbackMessage]);
       toast.error("Failed to connect to Intelligence Assistant.");
     } finally {
       setIsLoading(false);

@@ -59,7 +59,7 @@ const CHAT_EMOJIS = [
 ];
 
 export default function ChatPage() {
-  const { user, loading: authLoading, getAuthHeaders: authHeaders } = useAuth();
+  const { user, dbUser, loading: authLoading, getAuthHeaders: authHeaders } = useAuth();
   const router = useRouter();
   const params = useParams();
   const matchId = params.id as string;
@@ -378,7 +378,7 @@ export default function ChatPage() {
     try {
       // Pass the last few messages for context
       const recentMessages = messages.slice(-5).map(m => ({
-        role: m.senderId === user?.uid ? "user" : "model",
+        role: m.senderId === dbUser?._id ? "user" : "model",
         text: m.text
       }));
 
@@ -394,7 +394,7 @@ export default function ChatPage() {
 
       if (res.ok) {
         const data = await res.json();
-        setNewMessage(data.reply);
+        setNewMessage(data.reply || "Hey! How's your day going? ✨");
         toast.success("AI message generated!", { id: loadId });
       } else {
         throw new Error("Failed to generate");

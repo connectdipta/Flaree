@@ -42,29 +42,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (tokenRes.ok) {
         const tokenData = await tokenRes.json();
-        setToken(tokenData.token);
-        setDbUser(tokenData.user);
+        setToken(tokenData.token || null);
+        setDbUser(tokenData.user || null);
         if (typeof window !== "undefined") {
-          localStorage.setItem("flaree_token", tokenData.token);
-        }
-        return;
-      }
-
-      // Common case for brand-new Firebase users: not yet present in MongoDB.
-      if (tokenRes.status === 404) {
-        setDbUser(null);
-        setToken(null);
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("flaree_token");
+          if (tokenData.token) {
+            localStorage.setItem("flaree_token", tokenData.token);
+          } else {
+            localStorage.removeItem("flaree_token");
+          }
         }
         return;
       }
 
       // Fallback: user might not exist in DB yet (new signup)
-      const res = await fetch(`/api/user/${firebaseUser.uid}`);
+      const res = await fetch(`/api/user/${firebaseUser.uid}?allowMissing=1`);
       if (res.ok) {
         const data = await res.json();
-        setDbUser(data.user);
+        setDbUser(data.user || null);
       } else {
         setDbUser(null);
       }

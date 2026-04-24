@@ -15,7 +15,11 @@ export async function POST(req: Request) {
 
     const user = await User.findOne({ firebaseUid });
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json({
+        token: null,
+        user: null,
+        needsProfile: true,
+      });
     }
 
     const token = signToken({

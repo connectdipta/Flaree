@@ -1,15 +1,45 @@
 import { NextResponse } from "next/server";
 
+function cleanEnv(value?: string): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim() || undefined;
+  }
+  return trimmed;
+}
+
+const DEFAULT_REPLY = "Hey! How's your day going? ✨";
+
+function buildReplySystemPrompt(matchName: string, matchBio?: string) {
+  return `You are Flaree Messaging Copilot inside the Flaree dating app.
+Your job: generate one short reply message the user can send now.
+Context: Match Name: ${matchName}. Match Bio: ${matchBio || "No bio."}.
+Style rules: warm, respectful, light-flirty, natural, no cringe, no quotes around output, max 1-2 sentences.`;
+}
+
 export async function POST(req: Request) {
   try {
     const { matchName, matchBio, recentMessages } = await req.json();
-    const openRouterKey = process.env.OPENROUTER_API_KEY;
+    const openRouterKey = cleanEnv(process.env.OPENROUTER_API_KEY);
+    const systemPrompt = buildReplySystemPrompt(matchName, matchBio);
 
     if (openRouterKey) {
-      const model = process.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-001";
+      const configuredModel = cleanEnv(process.env.OPENROUTER_MODEL);
+      const modelsToTry = Array.from(
+        new Set([
+          configuredModel || "google/gemini-2.0-flash-001",
+          "google/gemini-2.0-flash-001",
+          "openai/gpt-4o-mini",
+        ])
+      );
       try {
-        const messages = [
-          { role: "system", content: `You are a witty, charming dating app assistant helping a user reply to their match. Match Name: ${matchName}. Match Bio: ${matchBio || "No bio."}. Keep the reply short (1-2 sentences), engaging, flirty but respectful. Do not use quotes around the message.` }
+        const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+          { role: "system", content: systemPrompt },
         ];
         
         if (recentMessages && recentMessages.length > 0) {
@@ -21,21 +51,26 @@ export async function POST(req: Request) {
           });
         }
 
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${openRouterKey}`,
-          },
-          body: JSON.stringify({
-            model: model,
-            messages: messages,
-          }),
-        });
+        for (const model of modelsToTry) {
+          const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${openRouterKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages,
+              temperature: 0.75,
+              max_tokens: 120,
+            }),
+          });
 
-        if (response.ok) {
-          const data = await response.json();
-          return NextResponse.json({ reply: data.choices[0].message.content.trim() });
+          if (response.ok) {
+            const data = await response.json();
+            const reply = data?.choices?.[0]?.message?.content?.trim();
+            if (reply) return NextResponse.json({ reply });
+          }
         }
       } catch (e) {
         console.error("OpenRouter Reply Error:", e);
@@ -43,11 +78,10 @@ export async function POST(req: Request) {
     }
 
     // Check if the Gemini API Key exists
-    const rawApiKey = process.env.GEMINI_API_KEY || process.env.GROK_API_KEY;
-    const apiKey = rawApiKey?.replace(/\s/g, '');
+    const apiKey = cleanEnv(process.env.GEMINI_API_KEY) || cleanEnv(process.env.GROK_API_KEY);
 
     if (!apiKey) {
-      return NextResponse.json({ reply: "Please add GEMINI_API_KEY to your .env.local file to use the AI generate feature." });
+      return NextResponse.json({ reply: DEFAULT_REPLY });
     }
 
     // Prepare history for Gemini
@@ -55,7 +89,7 @@ export async function POST(req: Request) {
     
     contents.push({
       role: "user",
-      parts: [{ text: `You are a witty, charming dating app assistant helping a user reply to their match. Match Name: ${matchName}. Match Bio: ${matchBio || "No bio."}. Keep the reply short (1-2 sentences), engaging, flirty but respectful. Do not use quotes around the message.` }]
+      parts: [{ text: systemPrompt }]
     });
     
     contents.push({
@@ -82,7 +116,7 @@ export async function POST(req: Request) {
     }
 
     const modelsToTry = [
-      process.env.GEMINI_MODEL || "gemini-1.5-flash",
+      cleanEnv(process.env.GEMINI_MODEL) || "gemini-1.5-flash",
       "gemini-1.5-flash-latest",
       "gemini-pro"
     ];
@@ -113,13 +147,10 @@ export async function POST(req: Request) {
       }
     }
 
-    return NextResponse.json({ reply: "Hey! How's your day going? ✨" });
+    return NextResponse.json({ reply: DEFAULT_REPLY });
 
   } catch (error: any) {
     console.error("AI Reply Error:", error);
-    return NextResponse.json(
-      { error: error.message || "Internal Server Error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ reply: DEFAULT_REPLY });
   }
 }

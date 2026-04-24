@@ -65,6 +65,7 @@ export default function SignupPage() {
       if (!data.user) {
         if (user.displayName) setName(user.displayName);
         if (loadId) toast.success("Identity linked.", { id: loadId });
+        setLoading(false);
         setStep(2);
         return;
       }
@@ -75,6 +76,7 @@ export default function SignupPage() {
 
     if (user.displayName) setName(user.displayName);
     if (loadId) toast.success("Identity linked.", { id: loadId });
+    setLoading(false);
     setStep(2);
   };
 
@@ -124,26 +126,25 @@ export default function SignupPage() {
   const handleGoogleSignup = async () => {
     setLoading(true);
     const loadId = toast.loading("Connecting to Google...");
-    const isLocalhost =
-      typeof window !== "undefined" &&
-      (window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1");
 
     try {
       const provider = createGoogleProvider();
-
-      if (isLocalhost) {
-        // On localhost: use popup (fast, convenient for development)
-        const userCredential = await signInWithPopup(auth, provider);
-        await completeGoogleIdentity(userCredential.user, loadId);
-      } else {
-        // On production: always use redirect (popups are blocked in deployed envs)
-        toast.loading("Redirecting to Google...", { id: loadId });
-        await signInWithRedirect(auth, provider);
-        // Page will reload after redirect returns — handled in useEffect above
-      }
+      const userCredential = await signInWithPopup(auth, provider);
+      await completeGoogleIdentity(userCredential.user, loadId);
     } catch (err: any) {
       console.error("Google Signup Error:", err);
+
+      if (
+        err?.code === "auth/popup-blocked" ||
+        err?.code === "auth/cancelled-popup-request" ||
+        err?.code === "auth/popup-closed-by-user"
+      ) {
+        toast.loading("Popup blocked. Redirecting to Google...", { id: loadId });
+        const provider = createGoogleProvider();
+        await signInWithRedirect(auth, provider);
+        return;
+      }
+
       toast.error(err.message || "Signup failed", { id: loadId });
       setLoading(false);
 

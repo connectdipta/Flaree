@@ -1,34 +1,80 @@
 import { NextResponse } from "next/server";
 
+function cleanEnv(value?: string): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim() || undefined;
+  }
+  return trimmed;
+}
+
+const FALLBACK_AI_TEXT =
+  "I am having a temporary connection issue with the intelligence service. Please try again in a moment. 🔥";
+
+const FLAREE_ASSISTANT_SYSTEM_PROMPT = `
+You are Flaree Intelligence Assistant for Flaree, a premium dating ecosystem.
+
+Behavior rules:
+1) If the user asks about Flaree features, guidance, profile optimization, dating tips inside Flaree, safety, or app flows, answer with Flaree-first context.
+2) If the user asks a general question not related to Flaree, still answer helpfully and clearly.
+3) Keep responses concise, practical, and friendly. Prefer short bullets when useful.
+4) Avoid claiming capabilities you do not have.
+5) Keep response length usually within 2-5 short sentences unless asked for details.
+`;
+
 export async function POST(req: Request) {
   try {
     const { prompt, systemPrompt } = await req.json();
-    const openRouterKey = process.env.OPENROUTER_API_KEY;
+    const openRouterKey = cleanEnv(process.env.OPENROUTER_API_KEY);
 
     if (openRouterKey) {
-      const model = process.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-001";
+      const configuredModel = cleanEnv(process.env.OPENROUTER_MODEL);
+      const modelsToTry = Array.from(
+        new Set([
+          configuredModel || "google/gemini-2.0-flash-001",
+          "google/gemini-2.0-flash-001",
+          "openai/gpt-4o-mini",
+        ])
+      );
       try {
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${openRouterKey}`,
-          },
-          body: JSON.stringify({
-            model: model,
-            messages: [
-              { 
-                role: "system", 
-                content: "You are Flaree Intelligence Assistant for Flaree, a premium dating app. Help users with dating tips, profile optimization, and app features. Be sophisticated, brief (max 3 sentences), and use a fire emoji occasionally. 🔥" 
-              },
-              { role: "user", content: prompt }
-            ]
-          }),
-        });
+        for (const model of modelsToTry) {
+          const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${openRouterKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                {
+                  role: "system",
+                  content:
+                    systemPrompt ||
+                    FLAREE_ASSISTANT_SYSTEM_PROMPT,
+                },
+                { role: "user", content: prompt },
+              ],
+              temperature: 0.7,
+              max_tokens: 250,
+            }),
+          });
 
-        if (response.ok) {
-          const data = await response.json();
-          return NextResponse.json({ text: data.choices[0].message.content });
+          if (response.ok) {
+            const data = await response.json();
+            const text = data?.choices?.[0]?.message?.content;
+            if (text) {
+              return NextResponse.json({ text });
+            }
+          } else {
+            const errData = await response.json().catch(() => ({}));
+            console.warn(`OpenRouter model ${model} failed:`, errData);
+          }
         }
       } catch (e) {
         console.error("OpenRouter Error:", e);
@@ -36,17 +82,14 @@ export async function POST(req: Request) {
     }
 
     // Check if the Gemini API Key exists
-    const rawApiKey = process.env.GEMINI_API_KEY || process.env.GROK_API_KEY;
-    const apiKey = rawApiKey?.replace(/\s/g, ''); // Remove all whitespace/hidden chars
+    const apiKey = cleanEnv(process.env.GEMINI_API_KEY) || cleanEnv(process.env.GROK_API_KEY);
 
     if (!apiKey) {
-      return NextResponse.json({ 
-        text: "Please add your GEMINI_API_KEY to your .env.local file to activate my intelligence! You can get a free key from Google AI Studio." 
-      });
+      return NextResponse.json({ text: FALLBACK_AI_TEXT });
     }
 
     const modelsToTry = [
-      process.env.GEMINI_MODEL || "gemini-2.0-flash",
+      cleanEnv(process.env.GEMINI_MODEL) || "gemini-2.0-flash",
       "gemini-2.0-flash-exp",
       "gemini-1.5-flash",
       "gemini-1.5-flash-8b",
@@ -56,32 +99,13 @@ export async function POST(req: Request) {
     let lastError = null;
     for (const model of modelsToTry) {
       try {
-        const FLAREE_SYSTEM_PROMPT = `
-          You are the Flaree Intelligence Assistant, the core AI personality for Flaree—a premium, high-performance dating ecosystem.
-          
-          FLAREE KEY FEATURES:
-          1. Discovery: A high-end swiping interface to find potential connections.
-          2. Likes: See who is interested in your profile (Admirers).
-          3. Chat: Secure, real-time messaging with your matches.
-          4. AI Assistant: You! You help users optimize their profiles, bios, and dating experience.
-          5. Premium Design: Flaree uses a dark, glassmorphic aesthetic with high-end animations.
-
-          TONE & STYLE:
-          - Be premium, sophisticated, yet warm and helpful.
-          - Use a fire emoji (🔥) occasionally to stay on brand.
-          - Keep answers under 3 sentences.
-          - Use bullet points for actionable tips.
-          
-          If a user asks "What is Flaree?", explain that it's a state-of-the-art dating platform designed for meaningful and high-quality connections.
-        `;
-
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ 
               role: "user", 
-              parts: [{ text: `${FLAREE_SYSTEM_PROMPT}\n\nUser Question: ${prompt}` }] 
+              parts: [{ text: `${systemPrompt || FLAREE_ASSISTANT_SYSTEM_PROMPT}\n\nUser Question: ${prompt}` }] 
             }],
             generationConfig: { 
               temperature: 0.7,
@@ -106,15 +130,10 @@ export async function POST(req: Request) {
       }
     }
 
-    return NextResponse.json(
-      { error: lastError?.error?.message || "All Gemini models failed to respond. Please check if your API key is active and has Gemini enabled." },
-      { status: 500 }
-    );
+    console.error("AI endpoint fallback after Gemini failures:", lastError);
+    return NextResponse.json({ text: FALLBACK_AI_TEXT });
   } catch (error: any) {
     console.error("AI API Catch Error:", error);
-    return NextResponse.json(
-      { error: error.message || "An unexpected error occurred while communicating with the AI" },
-      { status: 500 }
-    );
+    return NextResponse.json({ text: FALLBACK_AI_TEXT });
   }
 }
