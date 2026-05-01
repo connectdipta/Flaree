@@ -67,7 +67,7 @@ Ensure you have the following installed:
 ### 2. Installation
 Clone the repository and install the dependencies:
 ```bash
-git clone https://github.com/yourusername/flaree.git
+git clone https://github.com/connectdipta/flaree.git
 cd flaree
 npm install
 ```
