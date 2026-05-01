@@ -41,9 +41,9 @@ export default function Sidebar() {
   const isAdmin = dbUser?.role === "admin";
 
   useEffect(() => {
-    const handleUnread = (e: any) => setUnreadCount(e.detail || 0);
-    window.addEventListener("unread-update", handleUnread as any);
-    return () => window.removeEventListener("unread-update", handleUnread as any);
+    const handleUnread = (e: Event) => setUnreadCount((e as CustomEvent).detail || 0);
+    window.addEventListener("unread-update", handleUnread as EventListener);
+    return () => window.removeEventListener("unread-update", handleUnread as EventListener);
   }, []);
 
   return (

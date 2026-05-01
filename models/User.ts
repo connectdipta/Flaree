@@ -4,6 +4,7 @@ import { MAX_PROFILE_PHOTOS, MIN_REQUIRED_INTERESTS } from "../lib/interests";
 export interface IUser extends Document {
   firebaseUid: string;
   email: string;
+  passwordHash?: string;
   name?: string;
   age?: number;
   gender?: string;
@@ -47,6 +48,7 @@ const UserSchema: Schema<IUser> = new Schema(
       trim: true,
       lowercase: true,
     },
+      passwordHash: { type: String, trim: true },
     name: { type: String, trim: true },
     age: { type: Number, min: 18 },
     gender: { type: String, enum: ["Male", "Female", "Non-binary", "Other"] },

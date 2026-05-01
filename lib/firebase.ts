@@ -38,7 +38,7 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 export const auth = getAuth(app);
 
 // Initialize Analytics safely (only runs in browser environments)
-export let analytics: any;
+export let analytics: import("firebase/analytics").Analytics | undefined;
 if (typeof window !== "undefined") {
   isSupported().then((supported) => {
     if (supported && firebaseConfig.measurementId) {

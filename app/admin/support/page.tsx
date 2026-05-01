@@ -13,6 +13,20 @@ export default function AdminSupportPage() {
   const [loadingTickets, setLoadingTickets] = useState(true);
 
   useEffect(() => {
+    const fetchTickets = async () => {
+      try {
+        const res = await fetch("/api/admin/support", { headers: getAuthHeaders() });
+        if (res.ok) {
+          const data = await res.json();
+          setTickets(data.tickets);
+        }
+      } catch (err) {
+        toast.error("Failed to load support tickets");
+      } finally {
+        setLoadingTickets(false);
+      }
+    };
+
     if (!loading) {
       if (!user || !dbUser || dbUser.role !== "admin") {
         router.push("/");
@@ -20,21 +34,7 @@ export default function AdminSupportPage() {
         fetchTickets();
       }
     }
-  }, [user, dbUser, loading, router]);
-
-  const fetchTickets = async () => {
-    try {
-      const res = await fetch("/api/admin/support", { headers: getAuthHeaders() });
-      if (res.ok) {
-        const data = await res.json();
-        setTickets(data.tickets);
-      }
-    } catch (err) {
-      toast.error("Failed to load support tickets");
-    } finally {
-      setLoadingTickets(false);
-    }
-  };
+  }, [user, dbUser, loading, router, getAuthHeaders]);
 
   const handleUpdateStatus = async (id: string, status: string) => {
     try {

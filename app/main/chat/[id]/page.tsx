@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import Sidebar from "../../../../components/Sidebar";
@@ -29,6 +29,21 @@ interface ChatPreview {
   lastMessageTime?: string | null;
   unreadCount?: number;
   lastActive?: string;
+  lastMessageByMe?: boolean;
+  lastMessageRead?: boolean;
+}
+
+interface MatchProfile {
+  _id: string;
+  name: string;
+  photos: string[];
+  bio?: string;
+  interests?: string[];
+  age?: number;
+  gender?: string;
+  job?: string;
+  education?: string;
+  lastActive?: string | null;
 }
 
 const CHAT_EMOJIS = [
@@ -64,12 +79,12 @@ export default function ChatPage() {
   const params = useParams();
   const matchId = params.id as string;
 
-  const [match, setMatch] = useState<any>(null);
+  const [match, setMatch] = useState<MatchProfile | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
-  const [conversations, setConversations] = useState<any[]>([]);
+  const [conversations, setConversations] = useState<ChatPreview[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -84,12 +99,15 @@ export default function ChatPage() {
     "Suggest meeting up for coffee ☕"
   ]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messageInputRef = useRef<HTMLInputElement>(null);
+  const lastMessageSignatureRef = useRef("");
+  const shouldScrollToBottomRef = useRef(true);
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push("/login");
+      router.replace("/login");
     }
 
     if (user && matchId) {
@@ -106,7 +124,7 @@ export default function ChatPage() {
       const intervalId = setInterval(() => {
         fetchConversation(user.uid, true);
         fetchConversations(user.uid);
-      }, 4000);
+      }, 8000);
 
       return () => clearInterval(intervalId);
     }
@@ -117,7 +135,12 @@ export default function ChatPage() {
       const res = await fetch(`/api/chat/conversations?uid=${uid}`, { headers: authHeaders() });
       const data = await res.json();
       if (data.conversations) {
-        setConversations(data.conversations);
+        setConversations((prev) => {
+          const next = data.conversations;
+          const prevSignature = prev.map((chat) => `${chat._id}:${chat.lastMessageTime}:${chat.unreadCount}`).join("|");
+          const nextSignature = next.map((chat: ChatPreview) => `${chat._id}:${chat.lastMessageTime}:${chat.unreadCount}`).join("|");
+          return prevSignature === nextSignature ? prev : next;
+        });
       }
     } catch (err) {
       console.error("Fetch conversations error:", err);
@@ -125,8 +148,38 @@ export default function ChatPage() {
   };
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const distanceFromBottom =
+        container.scrollHeight - container.scrollTop - container.clientHeight;
+      shouldScrollToBottomRef.current = distanceFromBottom < 120;
+    };
+
+    handleScroll();
+    container.addEventListener("scroll", handleScroll, { passive: true });
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const latestMessage = messages[messages.length - 1];
+    const hadPreviousMessages = lastMessageSignatureRef.current !== "";
+
+    if (
+      !hadPreviousMessages ||
+      shouldScrollToBottomRef.current ||
+      (latestMessage && latestMessage.senderId !== match?._id)
+    ) {
+      messagesEndRef.current?.scrollIntoView({
+        behavior: hadPreviousMessages ? "smooth" : "auto",
+      });
+    }
+
+    lastMessageSignatureRef.current = latestMessage
+      ? `${latestMessage._id}:${latestMessage.createdAt}:${messages.length}`
+      : `empty:${messages.length}`;
+  }, [messages, match?._id]);
 
   useEffect(() => {
     return () => {
@@ -173,8 +226,24 @@ export default function ChatPage() {
         throw new Error(data.error || "Failed to load conversation");
       }
 
-      setMatch(data.match || null);
-      setMessages(data.messages || []);
+      setMatch((prev) => {
+        const nextMatch = data.match || null;
+        if (!prev || !nextMatch) return nextMatch;
+        if (
+          prev._id === nextMatch._id &&
+          prev.lastActive === nextMatch.lastActive &&
+          prev.photos?.[0] === nextMatch.photos?.[0]
+        ) {
+          return prev;
+        }
+        return nextMatch;
+      });
+      setMessages((prev) => {
+        const nextMessages = data.messages || [];
+        const prevSignature = prev.map((msg) => `${msg._id}:${msg.read}`).join("|");
+        const nextSignature = nextMessages.map((msg: Message) => `${msg._id}:${msg.read}`).join("|");
+        return prevSignature === nextSignature ? prev : nextMessages;
+      });
 
       if (data.match && !silent && icebreakers.length === 3 && icebreakers[0].includes("synthwave")) {
         generateIcebreakers(data.match.name, data.match.bio || "");
@@ -219,6 +288,10 @@ export default function ChatPage() {
   const filteredConversations = conversations.filter(c => 
     c.name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
+  const canSendMessage = useMemo(
+    () => Boolean(newMessage.trim() || imageFile),
+    [newMessage, imageFile]
+  );
 
   const handleBlockUser = async () => {
     if (!user || !matchId) return;
@@ -251,9 +324,6 @@ export default function ChatPage() {
         headers: authHeaders(),
         body: JSON.stringify({
           currentUid: user.uid,
-          targetUid: matchId, // Wait, matchId is Object ID but the action API expects firebaseUid? No, targetUid can be Object ID if we update action API or if we pass firebaseUid. Wait, action API searches by firebaseUid for target. Let's check!
-          // Actually, action API expects targetUid to be firebaseUid. But we only have matchId (which is MongoDB _id).
-          // Let's pass targetId instead and handle it in the API. Wait, I'll update the API to accept targetObjectId.
           targetObjectId: matchId,
           action: "block"
         })
@@ -445,6 +515,7 @@ export default function ChatPage() {
       if (data.message) {
         setMessages((prev) => [...prev, data.message]);
       }
+      shouldScrollToBottomRef.current = true;
       setNewMessage("");
       clearSelectedImage();
     } catch (err: any) {
@@ -486,7 +557,7 @@ export default function ChatPage() {
     <div className="min-h-screen bg-[#0f0f14] flex flex-col lg:flex-row font-sans overflow-hidden">
       <Sidebar />
 
-      <main className="flex-1 lg:ml-[280px] flex h-screen overflow-hidden">
+      <main className="flex-1 lg:ml-[280px] flex h-[100dvh] overflow-hidden">
         {/* Messages List Sidebar */}
         <div className="hidden md:flex w-80 lg:w-96 flex-col border-r border-white/5 bg-[#0a0a0f]/40 backdrop-blur-3xl">
           <div className="p-6 pb-4">
@@ -550,10 +621,10 @@ export default function ChatPage() {
                          )}
                       </span>
                     )}
-                    <p className={`text-xs truncate ${chat.unreadCount > 0 ? "text-white font-bold" : "text-white/40"}`}>
+                    <p className={`text-xs truncate ${(chat.unreadCount ?? 0) > 0 ? "text-white font-bold" : "text-white/40"}`}>
                       {chat.lastMessage || "No messages yet"}
                     </p>
-                    {chat.unreadCount > 0 && (
+                    {(chat.unreadCount ?? 0) > 0 && (
                       <div className="ml-auto w-4 h-4 rounded-full bg-primary text-[9px] text-white flex items-center justify-center font-black">
                         {chat.unreadCount}
                       </div>
@@ -566,7 +637,7 @@ export default function ChatPage() {
         </div>
 
         {/* Active Chat Area */}
-        <div className="flex-1 flex flex-col min-w-0 bg-gradient-to-br from-[#0f0f14] to-[#14141b] h-full relative overflow-hidden">
+        <div className="flex-1 flex min-h-0 flex-col min-w-0 bg-gradient-to-br from-[#0f0f14] to-[#14141b] h-full relative overflow-hidden">
           {/* Header */}
           <div className="fixed top-0 left-0 right-0 lg:static z-50 border-b border-white/5 bg-[#0f0f14]/95 backdrop-blur-2xl p-3 sm:p-5 flex items-center justify-between">
             <motion.div
@@ -611,14 +682,17 @@ export default function ChatPage() {
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 pt-20 lg:pt-6">
+        <div
+          ref={messagesContainerRef}
+          className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4 pt-20 lg:pt-6 pb-32 sm:pb-36"
+        >
           <div className="spark-layer" />
-          {messages.map((msg, idx) => (
+          {messages.map((msg) => (
             <motion.div
               key={msg._id}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.1 }}
+              transition={{ duration: 0.2 }}
               className={`flex ${
                 msg.senderId === match?._id ? "justify-start" : "justify-end"
               }`}
@@ -678,7 +752,7 @@ export default function ChatPage() {
         </div>
 
         {/* Input */}
-        <div className="border-t border-white/10 bg-[#0f0f14]/50 backdrop-blur-xl p-4 sm:p-6 pb-24 lg:pb-6">
+        <div className="sticky bottom-0 border-t border-white/10 bg-[#0f0f14]/95 backdrop-blur-xl p-4 sm:p-6 pb-[calc(env(safe-area-inset-bottom,0px)+88px)] lg:pb-6">
           {previewUrl ? (
             <div className="mb-3 inline-flex items-center gap-3 rounded-2xl border border-white/15 bg-white/5 p-3">
               <div className="relative h-16 w-16 overflow-hidden rounded-lg border border-white/20">
@@ -762,8 +836,8 @@ export default function ChatPage() {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               type="submit"
-              disabled={sending}
-              className="flex-shrink-0 w-9 h-9 sm:w-12 sm:h-12 flex items-center justify-center rounded-full bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/40 hover:shadow-primary/60 transition-all text-lg sm:text-2xl"
+              disabled={sending || !canSendMessage}
+              className="flex-shrink-0 w-9 h-9 sm:w-12 sm:h-12 flex items-center justify-center rounded-full bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/40 hover:shadow-primary/60 transition-all text-lg sm:text-2xl disabled:opacity-50"
             >
               {sending ? "..." : <HiArrowRight />}
             </motion.button>
@@ -825,7 +899,7 @@ export default function ChatPage() {
                 
                 {/* Photo Navigation Indicators */}
                 <div className="absolute inset-x-0 bottom-10 flex justify-center gap-2 z-20">
-                  {match.photos?.map((_: any, idx: number) => (
+                  {match.photos?.map((_, idx: number) => (
                     <button
                       key={idx}
                       onClick={(e) => {

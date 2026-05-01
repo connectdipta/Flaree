@@ -14,6 +14,18 @@ export default function AdminReports() {
   const [loadingReports, setLoadingReports] = useState(true);
 
   useEffect(() => {
+    const fetchReports = async () => {
+      try {
+        const res = await fetch("/api/admin/reports", { headers: getAuthHeaders() });
+        const data = await res.json();
+        setReports(data.reports || []);
+      } catch (error) {
+        console.error("Failed to load reports", error);
+      } finally {
+        setLoadingReports(false);
+      }
+    };
+
     if (!loading) {
       if (!user) {
         router.push("/login");
@@ -23,19 +35,7 @@ export default function AdminReports() {
         fetchReports();
       }
     }
-  }, [user, dbUser, loading, router]);
-
-  const fetchReports = async () => {
-    try {
-      const res = await fetch("/api/admin/reports", { headers: getAuthHeaders() });
-      const data = await res.json();
-      setReports(data.reports || []);
-    } catch (error) {
-      console.error("Failed to load reports", error);
-    } finally {
-      setLoadingReports(false);
-    }
-  };
+  }, [user, dbUser, loading, router, getAuthHeaders]);
 
   const updateStatus = async (reportId: string, status: string) => {
     const loadId = toast.loading(`Setting status to ${status}...`);

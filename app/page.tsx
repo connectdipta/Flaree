@@ -10,21 +10,31 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
 
+interface DiscoverProfile {
+  _id: string;
+  firebaseUid: string;
+  name: string;
+  age: number;
+  bio?: string;
+  photos: string[];
+  interests?: string[];
+}
+
 export default function Home() {
   const { user, dbUser, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [potentialMatches, setPotentialMatches] = useState<any[]>([]);
+  const [potentialMatches, setPotentialMatches] = useState<DiscoverProfile[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push("/login");
+      router.replace("/login");
       return;
     }
 
     if (!authLoading && user && !dbUser) {
-      router.push("/signup");
+      router.replace("/signup");
       return;
     }
 
@@ -33,6 +43,14 @@ export default function Home() {
     }
   }, [user, dbUser, authLoading, router]);
 
+  if (!authLoading && (!user || !dbUser)) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#0f0f14]">
+        <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
   const fetchMatches = async (uid: string) => {
     try {
       setLoading(true);
@@ -40,7 +58,7 @@ export default function Home() {
 
       if (!res.ok) {
         if (res.status === 404) {
-          router.push("/signup");
+          router.replace("/signup");
           return;
         }
         throw new Error("Failed to fetch discover profiles");
@@ -49,6 +67,7 @@ export default function Home() {
       const data = await res.json();
       if (data.users) {
         setPotentialMatches(data.users);
+        setCurrentIndex(0);
       }
     } catch (err) {
       console.error("Discover fetch error:", err);
@@ -116,23 +135,14 @@ export default function Home() {
     }
   };
 
-  const resetDiscovery = async () => {
+  const refreshDiscovery = async () => {
     if (!user) return;
-    const loadId = toast.loading("Resetting discovery history...");
+    const loadId = toast.loading("Refreshing profiles...");
     try {
-      const res = await fetch("/api/user/reset-discovery", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: user.uid })
-      });
-      if (res.ok) {
-        toast.success("Discovery history cleared!", { id: loadId });
-        window.location.reload();
-      } else {
-        throw new Error("Failed to reset");
-      }
-    } catch (err) {
-      toast.error("Could not reset history", { id: loadId });
+      await fetchMatches(user.uid);
+      toast.success("Profiles refreshed.", { id: loadId });
+    } catch {
+      toast.error("Could not refresh profiles", { id: loadId });
     }
   };
 
@@ -157,7 +167,7 @@ export default function Home() {
           <PageHeader title="Discovery" description="Finding potential connections in your area" />
         </div>
 
-        <div className="flex-1 w-full flex items-center justify-center py-3 sm:py-4 lg:py-6">
+        <div className="flex-1 w-full flex items-center justify-center py-2 sm:py-4 lg:py-6">
         
         <AnimatePresence mode="wait">
           {currentProfile ? (
@@ -166,7 +176,7 @@ export default function Home() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="relative w-full max-w-[420px] sm:max-w-[460px] flex flex-col gap-6 sm:gap-8 items-center"
+              className="relative w-full max-w-[340px] sm:max-w-[400px] lg:max-w-[460px] flex flex-col gap-3 sm:gap-5 lg:gap-8 items-center"
             >
               <div className="relative w-full aspect-[3/4.2]">
                 <SwipeCard
@@ -176,12 +186,12 @@ export default function Home() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-4 sm:gap-6 justify-center">
+              <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 justify-center">
                 <motion.button
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => handleSwipe("left")}
-                  className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-full bg-white/5 border border-white/10 text-white/50 text-2xl hover:bg-white/10 hover:text-red-400 transition-all shadow-lg"
+                  className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 flex items-center justify-center rounded-full bg-white/5 border border-white/10 text-white/50 text-lg sm:text-xl lg:text-2xl hover:bg-white/10 hover:text-red-400 transition-all shadow-lg"
                   aria-label="Dislike"
                 >
                   ✕
@@ -191,7 +201,7 @@ export default function Home() {
                   whileHover={{ scale: 1.15 }}
                   whileTap={{ scale: 0.9 }}
                   onClick={() => handleSwipe("up")}
-                  className="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-500 text-white shadow-2xl shadow-cyan-500/40 transition-all font-bold text-2xl"
+                  className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 flex items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-500 text-white shadow-2xl shadow-cyan-500/40 transition-all font-bold text-lg sm:text-xl lg:text-2xl"
                   aria-label="Super Like"
                 >
                   ⭐
@@ -201,7 +211,7 @@ export default function Home() {
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => handleSwipe("right")}
-                  className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-pink-500 text-white shadow-2xl shadow-red-500/40 transition-all text-2xl"
+                  className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 flex items-center justify-center rounded-full bg-gradient-to-br from-red-500 to-pink-500 text-white shadow-2xl shadow-red-500/40 transition-all text-lg sm:text-xl lg:text-2xl"
                   aria-label="Like"
                 >
                   ❤️
@@ -209,7 +219,7 @@ export default function Home() {
               </div>
 
               {/* Progress */}
-              <div className="text-center text-white/30 text-xs font-bold uppercase tracking-widest">
+              <div className="text-center text-white/30 text-[10px] sm:text-xs font-bold uppercase tracking-widest">
                 {currentIndex + 1} / {potentialMatches.length}
               </div>
             </motion.div>
@@ -218,35 +228,35 @@ export default function Home() {
               key="empty-state"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="text-center py-12 sm:py-16 px-8 sm:px-10 glass-panel rounded-[32px] sm:rounded-[48px] max-w-md w-full mx-auto shadow-2xl border border-white/5"
+              className="text-center py-8 sm:py-12 lg:py-16 px-5 sm:px-8 lg:px-10 glass-panel rounded-[24px] sm:rounded-[32px] lg:rounded-[48px] max-w-sm w-full mx-auto shadow-2xl border border-white/5"
             >
               <motion.div
                 animate={{ scale: [1, 1.1, 1] }}
                 transition={{ duration: 3, repeat: Infinity }}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary/10 flex items-center justify-center text-4xl sm:text-5xl mb-6 sm:mb-8 mx-auto"
+                className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-primary/10 flex items-center justify-center text-3xl sm:text-4xl lg:text-5xl mb-4 sm:mb-6 lg:mb-8 mx-auto"
               >
                 ❤️
               </motion.div>
-              <h2 className="text-2xl sm:text-3xl font-black text-white mb-4 tracking-tighter uppercase italic">The End!</h2>
-              <p className="text-white/40 text-xs sm:text-sm mb-8 sm:mb-10 leading-relaxed font-bold uppercase tracking-widest">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-white mb-3 sm:mb-4 tracking-tighter uppercase italic">The End!</h2>
+              <p className="text-white/40 text-[10px] sm:text-xs lg:text-sm mb-6 sm:mb-8 lg:mb-10 leading-relaxed font-bold uppercase tracking-widest">
                 No new profiles in your area. Try expanding your horizons.
               </p>
-              <div className="space-y-3 sm:space-y-4">
+              <div className="space-y-2 sm:space-y-3 lg:space-y-4">
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => router.push("/profile")}
-                  className="w-full py-4 sm:py-5 rounded-2xl bg-white text-black font-black text-[10px] uppercase tracking-[0.2em] shadow-xl hover:shadow-2xl transition-all"
+                  className="w-full py-3 sm:py-4 lg:py-5 rounded-xl sm:rounded-2xl bg-white text-black font-black text-[9px] sm:text-[10px] lg:text-xs uppercase tracking-[0.15em] lg:tracking-[0.2em] shadow-xl hover:shadow-2xl transition-all"
                 >
                   Refine Preferences
                 </motion.button>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  onClick={resetDiscovery}
-                  className="w-full py-4 sm:py-5 rounded-2xl bg-white/5 border border-white/10 text-white font-black text-[10px] uppercase tracking-[0.2em] hover:bg-white/10 transition-all"
+                  onClick={refreshDiscovery}
+                  className="w-full py-3 sm:py-4 lg:py-5 rounded-xl sm:rounded-2xl bg-white/5 border border-white/10 text-white font-black text-[9px] sm:text-[10px] lg:text-xs uppercase tracking-[0.15em] lg:tracking-[0.2em] hover:bg-white/10 transition-all"
                 >
-                  Reset Swipe History
+                  Refresh Page
                 </motion.button>
               </div>
             </motion.div>

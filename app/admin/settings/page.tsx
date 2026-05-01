@@ -15,6 +15,22 @@ export default function AdminSettings() {
   const [updating, setUpdating] = useState<string | null>(null);
 
   useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const res = await fetch("/api/admin/users", { headers: getAuthHeaders() });
+        const data = await res.json();
+        if (res.ok) {
+          setUsers(data.users);
+        } else {
+          toast.error("Failed to fetch users");
+        }
+      } catch (err) {
+        toast.error("Network error");
+      } finally {
+        setLoadingUsers(false);
+      }
+    };
+
     if (!loading) {
       if (!user) {
         router.push("/login");
@@ -24,23 +40,7 @@ export default function AdminSettings() {
         fetchUsers();
       }
     }
-  }, [user, dbUser, loading, router]);
-
-  const fetchUsers = async () => {
-    try {
-      const res = await fetch("/api/admin/users", { headers: getAuthHeaders() });
-      const data = await res.json();
-      if (res.ok) {
-        setUsers(data.users);
-      } else {
-        toast.error("Failed to fetch users");
-      }
-    } catch (err) {
-      toast.error("Network error");
-    } finally {
-      setLoadingUsers(false);
-    }
-  };
+  }, [user, dbUser, loading, router, getAuthHeaders]);
 
   const handleUpdateRole = async (targetUid: string, role: "admin" | "user") => {
     if (!confirm(`Are you sure you want to change this user's role to ${role.toUpperCase()}?`)) return;

@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+export const dynamic = 'force-dynamic';
+// Re-touch for routing manifest refresh
+
+
 import connectToDatabase from "@/lib/mongodb";
 import { User } from "@/models/User";
 import { MAX_PROFILE_PHOTOS, MIN_REQUIRED_INTERESTS } from "@/lib/interests";
@@ -116,8 +120,18 @@ export async function DELETE(
   { params }: { params: Promise<{ uid: string }> }
 ) {
   try {
+    const authPayload = authenticateRequest(req);
+    if (!authPayload) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     await connectToDatabase();
     const { uid } = await params;
+
+    // Ensure users can only delete their own account
+    if (authPayload.uid !== uid) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     const deletedUser = await User.findOneAndDelete({ firebaseUid: uid });
 

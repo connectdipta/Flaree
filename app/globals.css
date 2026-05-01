@@ -25,6 +25,11 @@ body {
   color-scheme: dark;
 }
 
+html,
+body {
+  min-height: 100%;
+}
+
 select {
   @apply bg-surface text-white border-white/10;
 }
@@ -170,5 +175,11 @@ option {
 @supports (height: 100dvh) {
   .h-screen-safe {
     height: 100dvh;
+  }
+}
+
+@supports (padding: env(safe-area-inset-bottom)) {
+  .safe-area-inset-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }

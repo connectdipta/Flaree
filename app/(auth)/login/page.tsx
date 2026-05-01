@@ -1,106 +1,74 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { auth } from "../../../lib/firebase";
-import {
-  getRedirectResult,
-  GoogleAuthProvider,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
-} from "firebase/auth";
+import { useRouter } from "next/navigation";
+import { auth } from "@/lib/firebase";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { signIn as nextAuthSignIn } from "next-auth/react";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import Logo from "../../../components/Logo";
-import { useAuth } from "../../../context/AuthContext";
+import Logo from "@/components/Logo";
+import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
   const { user, dbUser, loading: authLoading } = useAuth();
-  const [redirecting, setRedirecting] = useState(false);
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const createGoogleProvider = () => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-    return provider;
-  };
-
-  // Resolve the user after auth (handles both redirect result and email login)
   const resolveUser = async (uid: string, loadId?: string) => {
     try {
-      const res = await fetch(`/api/user/${uid}?allowMissing=1`);
+      console.log("LoginPage: Resolving identity for UID:", uid);
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const res = await fetch(`${origin}/api/user/${uid}?allowMissing=1`);
 
       if (!res.ok) {
         throw new Error("Failed to validate account. Please try again.");
       }
 
       const data = await res.json();
+      console.log("LoginPage: Identity data received:", !!data.user);
 
       if (!data.user) {
         if (loadId) toast("Profile setup required.", { id: loadId });
-        window.location.href = "/signup";
+        router.replace("/signup");
         return;
       }
 
       if (data.user.role === "admin") {
         if (loadId) toast.success("Administrator session initiated.", { id: loadId });
-        window.location.href = "/admin/dashboard";
+        router.replace("/admin/dashboard");
         return;
       }
 
       if (loadId) toast.success("Welcome back.", { id: loadId });
-      window.location.href = "/";
+      router.replace("/");
     } catch (err: any) {
       if (loadId) toast.error(err.message || "Sign-in failed", { id: loadId });
       setLoading(false);
-      setRedirecting(false);
     }
   };
 
-  // Handle the return from signInWithRedirect (runs once on mount)
-  useEffect(() => {
-    const handleRedirectResult = async () => {
-      try {
-        const result = await getRedirectResult(auth);
-        if (!result?.user) return; // No redirect in progress — normal page load
-
-        setRedirecting(true);
-        setLoading(true);
-        const loadId = toast.loading("Finalizing Google sign-in...");
-        await resolveUser(result.user.uid, loadId);
-      } catch (err: any) {
-        console.error("Redirect result error:", err);
-        toast.error(err?.message || "Google sign-in failed");
-        setRedirecting(false);
-        setLoading(false);
-      }
-    };
-
-    handleRedirectResult();
-  }, []); // Run once on mount only
-
   // Handle already-authenticated users (AuthContext keeps this in sync)
   useEffect(() => {
-    if (authLoading || redirecting) return;
+    if (authLoading) return;
     if (!user) return;
 
-    setRedirecting(true);
     setLoading(true);
 
     if (dbUser) {
       if (dbUser.role === "admin") {
-        window.location.href = "/admin/dashboard";
+        router.replace("/admin/dashboard");
       } else {
-        window.location.href = "/";
+        router.replace("/");
       }
       return;
     }
 
     // Firebase user exists but no DB profile yet
-    window.location.href = "/signup";
-  }, [user, dbUser, authLoading, redirecting]);
+    router.replace("/signup");
+  }, [user, dbUser, authLoading, router]);
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,63 +88,44 @@ export default function LoginPage() {
     const loadId = toast.loading("Establishing Google connection...");
 
     try {
-      const provider = createGoogleProvider();
-      const userCredential = await signInWithPopup(auth, provider);
-      await resolveUser(userCredential.user.uid, loadId);
+      await nextAuthSignIn("google", { callbackUrl: "/" });
     } catch (err: any) {
       console.error("Google Login Error:", err);
-
-      if (
-        err?.code === "auth/popup-blocked" ||
-        err?.code === "auth/cancelled-popup-request" ||
-        err?.code === "auth/popup-closed-by-user"
-      ) {
-        toast.loading("Popup blocked. Redirecting to Google...", { id: loadId });
-        const provider = createGoogleProvider();
-        await signInWithRedirect(auth, provider);
-        return;
-      }
-
       toast.error(err.message || "Google login failed", { id: loadId });
       setLoading(false);
     }
   };
 
   return (
-    <div className="w-full relative py-8">
-      <div className="spark-layer" />
-
-      {/* Background decoration */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full glass-panel p-6 sm:p-8 rounded-3xl sm:rounded-[2rem] relative z-10 animate-view-in shadow-2xl border border-white/10">
-        <div className="text-center mb-6 sm:mb-8">
-          <div className="flex justify-center mb-4 sm:mb-5">
+    <div className="w-full px-4 sm:px-6 flex items-center justify-center min-h-[100dvh]">
+      <div className="w-full max-w-md mx-auto glass-panel p-6 sm:p-8 lg:p-10 rounded-3xl sm:rounded-[32px] relative z-10 shadow-2xl border border-white/10 backdrop-blur-2xl overflow-y-auto animate-view-in max-h-[calc(100dvh-2rem)]">
+        <div className="text-center mb-8">
+          <div className="flex justify-center mb-6">
             <Logo size="md" />
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white mb-2 sm:mb-2.5 tracking-tighter font-cormorant">Login</h1>
-          <p className="text-muted font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.25em]">Welcome back</p>
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white mb-2 tracking-tighter font-cormorant">Login</h1>
+          <p className="text-muted font-bold text-xs uppercase tracking-widest">Welcome back</p>
         </div>
 
-        <form onSubmit={handleEmailLogin} className="space-y-3.5 sm:space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 ml-4">Credential Identity</label>
+        <form onSubmit={handleEmailLogin} className="space-y-4">
+          <div className="space-y-2">
+            <label className="ml-1 text-xs font-black uppercase tracking-widest text-white/40">Credential Identity</label>
             <input 
               type="email" 
               placeholder="Email Address" 
-              className="w-full bg-white/5 border-2 border-white/10 p-3.5 sm:p-4 rounded-[16px] sm:rounded-[20px] outline-none focus:border-primary transition-all text-sm sm:text-base text-white font-medium" 
+              className="w-full bg-white/5 border-2 border-white/10 px-4 py-3 sm:px-5 sm:py-4 rounded-xl sm:rounded-2xl outline-none focus:border-primary transition-all text-sm sm:text-base text-white font-medium placeholder:text-white/25" 
               value={email} 
               onChange={(e) => setEmail(e.target.value)} 
               required 
             />
           </div>
           
-          <div className="space-y-1.5">
-            <label className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 ml-4">Secure Passkey</label>
+          <div className="space-y-2">
+            <label className="ml-1 text-xs font-black uppercase tracking-widest text-white/40">Secure Passkey</label>
             <input 
               type="password" 
               placeholder="Password" 
-              className="w-full bg-white/5 border-2 border-white/10 p-3.5 sm:p-4 rounded-[16px] sm:rounded-[20px] outline-none focus:border-primary transition-all text-sm sm:text-base text-white font-medium" 
+              className="w-full bg-white/5 border-2 border-white/10 px-4 py-3 sm:px-5 sm:py-4 rounded-xl sm:rounded-2xl outline-none focus:border-primary transition-all text-sm sm:text-base text-white font-medium placeholder:text-white/25" 
               value={password} 
               onChange={(e) => setPassword(e.target.value)} 
               required 
@@ -186,22 +135,22 @@ export default function LoginPage() {
           <button 
             type="submit" 
             disabled={loading} 
-            className="w-full py-4 rounded-2xl bg-gradient-to-r from-primary to-[#ff6f8a] text-white font-black text-[10px] uppercase tracking-[0.15em] hover:scale-[1.02] active:scale-95 transition-all shadow-2xl shadow-primary/30 mt-2"
+            className="w-full py-4 rounded-xl sm:rounded-2xl bg-gradient-to-r from-primary to-[#ff6f8a] text-white font-black text-xs sm:text-sm uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-all shadow-2xl shadow-primary/30 mt-4"
           >
             Login
           </button>
         </form>
 
-        <div className="flex items-center gap-4 sm:gap-6 my-6 sm:my-8 text-white/10">
+        <div className="flex items-center gap-4 my-6 text-white/10">
           <div className="flex-1 h-px bg-current" />
-          <span className="text-[9px] font-black uppercase tracking-widest text-muted whitespace-nowrap">External Connect</span>
+          <span className="text-xs font-black uppercase tracking-widest text-muted whitespace-nowrap">External Connect</span>
           <div className="flex-1 h-px bg-current" />
         </div>
 
         <button
           onClick={handleGoogleLogin}
           disabled={loading}
-          className="w-full py-4 sm:py-5 rounded-[18px] sm:rounded-[24px] bg-white text-black font-black text-xs uppercase tracking-[0.2em] flex items-center justify-center gap-3 sm:gap-4 hover:scale-[1.02] transition-all group shadow-xl"
+          className="w-full py-4 rounded-xl sm:rounded-2xl bg-white text-black font-black text-xs sm:text-sm uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-[1.02] transition-all group shadow-xl"
         >
           <svg className="w-5 h-5 group-hover:rotate-12 transition-transform" viewBox="0 0 24 24">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -212,14 +161,14 @@ export default function LoginPage() {
           Google Login
         </button>
 
-        <p className="text-center mt-6 sm:mt-8 text-muted font-bold text-[9px] sm:text-[10px] uppercase tracking-widest">
+        <p className="text-center mt-6 text-muted font-bold text-xs uppercase tracking-widest leading-relaxed">
           New to the ecosystem? <Link href="/signup" className="text-primary hover:underline ml-2">Create Account</Link>
         </p>
 
         {/* Professional Loading State */}
         {loading && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 rounded-[28px] sm:rounded-[40px] lg:rounded-[48px]">
-            <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <div className="absolute inset-0 bg-black/95 backdrop-blur-xl flex items-center justify-center z-50 rounded-3xl sm:rounded-[32px] overflow-hidden">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 border-4 border-primary border-t-transparent rounded-full animate-spin shadow-2xl shadow-primary/40"></div>
           </div>
         )}
       </div>

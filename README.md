@@ -1,82 +1,126 @@
-# Flaree
+<div align="center">
+  <img src="https://via.placeholder.com/150/000000/FFFFFF/?text=Flaree" alt="Flaree Logo" width="150" height="150" />
+  <h1>Flaree Dating Platform</h1>
+  <p>A modern, high-performance dating and social discovery platform built with Next.js, React, and MongoDB.</p>
+</div>
 
-Flaree is a full-stack dating platform built with Next.js 16, React 19, MongoDB, and Firebase Authentication. It includes profile onboarding, discovery/swiping, matching, messaging, notifications, moderation tooling, and AI-assisted conversation features.
+---
 
-## Documentation Map
-- Client documentation: `client/README.md`
-- Server documentation: `server/README.md`
-- Full functional guide: `COMPLETE_FUNCTIONAL_GUIDE.md`
+## 📖 Overview
 
-## Tech Stack
-- Next.js 16 (App Router + Route Handlers)
-- React 19 + TypeScript
-- Tailwind CSS v4
-- MongoDB + Mongoose
-- Firebase Auth
-- Framer Motion, Recharts, Lottie
+**Flaree** is a comprehensive, production-ready full-stack dating platform designed to foster meaningful connections. Built on a modern tech stack featuring **Next.js 16**, **React 19**, and **Tailwind CSS v4**, it delivers a seamless, native-like user experience across all devices.
 
-## Quick Start
-### 1) Install dependencies
+The platform includes advanced features such as AI-assisted conversation starters, robust moderation tooling, real-time messaging, and comprehensive matching algorithms, all backed by a scalable **MongoDB** database and secure **Firebase & NextAuth** authentication.
+
+## ✨ Key Features
+
+### User Experience
+- **Sleek, Responsive UI**: A mobile-first, fluid glassmorphism design system optimized for all screen sizes.
+- **Advanced Discovery**: Intuitive swiping and matching interface with customized algorithmic recommendations based on interests and location.
+- **Real-Time Communication**: Instant messaging and notification system between matched users.
+- **AI Integration**: Intelligent AI conversation starters powered by Gemini/OpenRouter to break the ice.
+
+### Security & Authentication
+- **Multi-Provider Auth**: Secure authentication supporting both traditional Email/Password (via Firebase) and Google OAuth (via NextAuth).
+- **Auto-Linking**: Seamlessly links users' Google and Email accounts to prevent duplicate profiles.
+- **JWT Protection**: All sensitive API routes are secured with robust JWT (JSON Web Token) validation.
+
+### Administration & Moderation
+- **Admin Dashboard**: Comprehensive analytics, user management, and platform health monitoring.
+- **Ticketing System**: Built-in support and moderation ticket resolution workflow.
+- **Content Moderation**: Tools to review flagged profiles and manage community standards.
+
+## 🛠️ Technology Stack
+
+| Category | Technologies |
+|---|---|
+| **Framework** | Next.js 16 (App Router + Server Actions) |
+| **Frontend** | React 19, TypeScript, Tailwind CSS v4 |
+| **Backend** | Next.js Route Handlers (Node.js) |
+| **Database** | MongoDB, Mongoose |
+| **Authentication**| Firebase Auth, NextAuth.js, JWT |
+| **Media Storage** | ImgBB API |
+| **Animations** | Framer Motion, Lottie |
+
+## 🚀 Quick Start
+
+### 1. Prerequisites
+Ensure you have the following installed:
+- [Node.js](https://nodejs.org/) (v18 or higher)
+- [npm](https://npmjs.com/) (v9 or higher)
+
+### 2. Installation
+Clone the repository and install the dependencies:
 ```bash
+git clone https://github.com/yourusername/flaree.git
+cd flaree
 npm install
 ```
 
-### 2) Configure environment
-Create `.env.local` in the project root and set:
+### 3. Environment Configuration
+Create a `.env.local` file in the root directory and configure the following required variables:
 
-```bash
-# Firebase (client)
-NEXT_PUBLIC_FIREBASE_API_KEY=
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
-NEXT_PUBLIC_FIREBASE_APP_ID=
-NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=
+```env
+# NextAuth Configuration
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=your_super_secret_string
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
 
-# Storage (client)
-NEXT_PUBLIC_IMGBB_API_KEY=
+# Firebase Configuration
+NEXT_PUBLIC_FIREBASE_API_KEY=your_api_key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
+NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=your_measurement_id
 
-# Database + auth (server)
-MONGODB_URI=
-JWT_SECRET=
+# Database
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/flareeDB
 
-# Optional AI providers
-OPENROUTER_API_KEY=
-OPENROUTER_MODEL=
-GEMINI_API_KEY=
-GROK_API_KEY=
-GEMINI_MODEL=
+# JWT Secret for API Protection
+JWT_SECRET=your_jwt_secret_key
+
+# External APIs
+NEXT_PUBLIC_IMGBB_API_KEY=your_imgbb_key
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-1.5-flash
+OPENROUTER_API_KEY=your_openrouter_api_key
 ```
 
-### 3) Run development server
+### 4. Running the Development Server
+Start the local development server:
 ```bash
 npm run dev
 ```
+Navigate to `http://localhost:3000` in your browser.
 
-App URL: `http://localhost:3000`
+## 📁 Project Structure
 
-## Scripts
-```bash
-npm run dev    # Start local dev server
-npm run lint   # Run ESLint
-npm run build  # Build production bundle
-npm run start  # Run production server
-```
-
-## Project Structure (High-Level)
 ```text
-app/          # Pages, layouts, API route handlers
-components/   # Reusable UI components
-context/      # React context providers
-hooks/        # Custom hooks
-lib/          # Utilities and integrations
-models/       # Mongoose schemas
-client/       # Client documentation
-server/       # Server documentation
+flaree/
+├── app/                  # Next.js App Router (Frontend Pages & Layouts)
+│   ├── (auth)/           # Authentication routes (login, signup)
+│   ├── (main)/           # Main application routes (discovery, matches, profile)
+│   ├── admin/            # Administrative dashboard and management
+│   └── api/              # Server-side Route Handlers (See app/api/README.md)
+├── components/           # Modular, reusable React components
+├── context/              # React Context Providers (Auth, Theme)
+├── hooks/                # Custom React hooks
+├── lib/                  # Utility functions, database connections, integrations
+├── models/               # Mongoose database schemas
+├── public/               # Static assets (images, icons)
+└── types/                # TypeScript type definitions
 ```
 
-## Notes
-- This repository uses a single Next.js application for both client and server concerns.
-- API routes are available under `/api/*`.
-- Review `client/README.md` and `server/README.md` for detailed implementation and operations guidance.
+## 📚 Documentation
+For detailed information regarding specific system architectures, please refer to:
+- **Server API Documentation**: [`app/api/README.md`](app/api/README.md)
+- **Deployment Guide**: Built and optimized for deployment on Vercel. Standard `vercel --prod` pipeline supported.
+
+## 🤝 Contributing
+Contributions are welcome. Please open an issue or submit a pull request with your suggested changes or features. Ensure that your code adheres to the existing ESLint and TypeScript rules.
+
+## 📄 License
+This project is proprietary and confidential. Unauthorized copying, distribution, or modification is strictly prohibited.

@@ -14,6 +14,22 @@ export default function AdminUsersPage() {
   const [loadingUsers, setLoadingUsers] = useState(true);
 
   useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const res = await fetch("/api/admin/users", { headers: getAuthHeaders() });
+        const data = await res.json();
+        if (res.ok) {
+          setUsers(data.users);
+        } else {
+          toast.error("Failed to fetch users");
+        }
+      } catch (err) {
+        toast.error("Network error");
+      } finally {
+        setLoadingUsers(false);
+      }
+    };
+
     if (!loading) {
       if (!user) {
         router.push("/login");
@@ -23,23 +39,7 @@ export default function AdminUsersPage() {
         fetchUsers();
       }
     }
-  }, [user, dbUser, loading, router]);
-
-  const fetchUsers = async () => {
-    try {
-      const res = await fetch("/api/admin/users", { headers: getAuthHeaders() });
-      const data = await res.json();
-      if (res.ok) {
-        setUsers(data.users);
-      } else {
-        toast.error("Failed to fetch users");
-      }
-    } catch (err) {
-      toast.error("Network error");
-    } finally {
-      setLoadingUsers(false);
-    }
-  };
+  }, [user, dbUser, loading, router, getAuthHeaders]);
 
   const handleDelete = async (id: string) => {
     const result = await Swal.fire({

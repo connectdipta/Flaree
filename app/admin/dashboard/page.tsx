@@ -22,6 +22,18 @@ export default function AdminDashboard() {
   const [loadingStats, setLoadingStats] = useState(true);
 
   useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await fetch("/api/admin/stats", { headers: getAuthHeaders() });
+        const data = await res.json();
+        setStats(data);
+      } catch (error) {
+        console.error("Failed to load stats", error);
+      } finally {
+        setLoadingStats(false);
+      }
+    };
+
     if (!loading) {
       if (!user) {
         router.push("/login");
@@ -31,19 +43,7 @@ export default function AdminDashboard() {
         fetchStats();
       }
     }
-  }, [user, dbUser, loading, router]);
-
-  const fetchStats = async () => {
-    try {
-      const res = await fetch("/api/admin/stats", { headers: getAuthHeaders() });
-      const data = await res.json();
-      setStats(data);
-    } catch (error) {
-      console.error("Failed to load stats", error);
-    } finally {
-      setLoadingStats(false);
-    }
-  };
+  }, [user, dbUser, loading, router, getAuthHeaders]);
 
   if (loading || !dbUser || loadingStats) return (
     <div className="flex h-[80vh] items-center justify-center">

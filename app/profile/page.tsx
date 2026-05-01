@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { signOut } from "firebase/auth";
+import { signOut as firebaseSignOut, deleteUser } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
@@ -13,6 +13,7 @@ import Image from "next/image";
 import { uploadImagesToImgBB } from "../../lib/imgbb";
 import { INTEREST_OPTIONS, MAX_PROFILE_PHOTOS, MIN_REQUIRED_INTERESTS } from "../../lib/interests";
 import Swal from "sweetalert2";
+import { signOut as nextAuthSignOut } from "next-auth/react";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -215,6 +216,58 @@ export default function ProfilePage() {
       toast.success("Profile updated!", { id: loadId });
     } catch (err: any) {
       toast.error(err.message, { id: loadId });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+
+    const result = await Swal.fire({
+      title: "Delete Account?",
+      text: "This action cannot be undone. All your data will be permanently deleted from Flaree.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#3f3f46",
+      confirmButtonText: "Yes, delete my account",
+      cancelButtonText: "Cancel",
+      background: "#0f0f14",
+      color: "#fff",
+      customClass: {
+        popup: "rounded-[32px] border border-white/10 shadow-2xl",
+        confirmButton: "rounded-xl px-6 py-3 font-bold",
+        cancelButton: "rounded-xl px-6 py-3 font-bold"
+      }
+    });
+
+    if (!result.isConfirmed) return;
+
+    setSaving(true);
+    const loadId = toast.loading("Deleting your account...");
+
+    try {
+      // Delete from MongoDB
+      const mongoRes = await fetch(`/api/user/${user.uid}`, {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+      });
+
+      if (!mongoRes.ok) throw new Error("Failed to delete account from database");
+
+      // Delete from Firebase when the current session is actually a Firebase user
+      if (auth.currentUser && auth.currentUser.uid === user.uid) {
+        await deleteUser(auth.currentUser);
+      }
+
+      await nextAuthSignOut({ redirect: false });
+      await firebaseSignOut(auth);
+
+      toast.success("Account deleted successfully.", { id: loadId });
+      router.replace("/login");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete account", { id: loadId });
     } finally {
       setSaving(false);
     }
@@ -447,12 +500,24 @@ export default function ProfilePage() {
                             }
                           });
                           if (result.isConfirmed) {
-                            signOut(auth).then(() => router.push("/login"));
+                            Promise.all([
+                              nextAuthSignOut({ redirect: false }),
+                              firebaseSignOut(auth),
+                            ]).finally(() => router.push("/login"));
                           }
                         }} 
                         className="px-10 py-4 rounded-2xl border-2 border-white/10 text-white font-bold text-sm uppercase tracking-widest hover:bg-white/5 transition-all"
                       >
                         Sign Out
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={handleDeleteAccount}
+                        disabled={saving}
+                        className="px-10 py-4 rounded-2xl border-2 border-red-500/50 text-red-400 font-bold text-sm uppercase tracking-widest hover:bg-red-500/10 transition-all disabled:opacity-50"
+                      >
+                        Delete Account
                       </motion.button>
                     </>
                   )}

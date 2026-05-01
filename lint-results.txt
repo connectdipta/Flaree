@@ -1,0 +1,215 @@
+﻿
+D:\PROJECTS\flaree\app\(auth)\layout.tsx
+  5:8  warning  'Logo' is defined but never used  @typescript-eslint/no-unused-vars
+
+D:\PROJECTS\flaree\app\(auth)\login\page.tsx
+  47:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  80:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  92:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\(auth)\signup\page.tsx
+   44:9   warning  'completeGoogleIdentity' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  109:19  error    Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  122:19  error    Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+  233:19  error    Unexpected any. Specify a different type                     @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\admin\dashboard\page.tsx
+  21:38  error    Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  34:6   warning  React Hook useEffect has a missing dependency: 'fetchStats'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\PROJECTS\flaree\app\admin\reports\page.tsx
+  13:42  error    Unexpected any. Specify a different type                                                                         @typescript-eslint/no-explicit-any
+  26:6   warning  React Hook useEffect has a missing dependency: 'fetchReports'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  54:14  warning  'error' is defined but never used                                                                                @typescript-eslint/no-unused-vars
+
+D:\PROJECTS\flaree\app\admin\settings\page.tsx
+  13:38  error    Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  27:6   warning  React Hook useEffect has a missing dependency: 'fetchUsers'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  38:14  warning  'err' is defined but never used                                                                                @typescript-eslint/no-unused-vars
+  70:19  error    Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\admin\support\page.tsx
+  12:42  error    Unexpected any. Specify a different type                                                                         @typescript-eslint/no-explicit-any
+  23:6   warning  React Hook useEffect has a missing dependency: 'fetchTickets'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  32:14  warning  'err' is defined but never used                                                                                  @typescript-eslint/no-unused-vars
+  50:14  warning  'err' is defined but never used                                                                                  @typescript-eslint/no-unused-vars
+  93:19  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                  react/no-unescaped-entities
+  93:36  error    `"` can be escaped with `&quot;`, `&ldquo;`, `&#34;`, `&rdquo;`                                                  react/no-unescaped-entities
+
+D:\PROJECTS\flaree\app\admin\users\page.tsx
+  13:38  error    Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  26:6   warning  React Hook useEffect has a missing dependency: 'fetchUsers'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  37:14  warning  'err' is defined but never used                                                                                @typescript-eslint/no-unused-vars
+  76:14  warning  'err' is defined but never used                                                                                @typescript-eslint/no-unused-vars
+
+D:\PROJECTS\flaree\app\ai-help\page.tsx
+  14:7   warning  'topics' is assigned a value but never used          @typescript-eslint/no-unused-vars
+  30:10  warning  'activeTopic' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  30:23  warning  'setActiveTopic' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+D:\PROJECTS\flaree\app\api\admin\reports\[id]\route.ts
+  29:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\admin\reports\route.ts
+   4:10  warning  'User' is defined but never used          @typescript-eslint/no-unused-vars
+   6:27  warning  'req' is defined but never used           @typescript-eslint/no-unused-vars
+  16:19  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\admin\stats\route.ts
+  56:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\admin\support\[id]\route.ts
+  25:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\admin\support\route.ts
+  14:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\admin\users\route.ts
+  21:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  49:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  86:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\ai\generate-reply\route.ts
+   46:40  error    Unexpected any. Specify a different type        @typescript-eslint/no-explicit-any
+  101:36  error    Unexpected any. Specify a different type        @typescript-eslint/no-explicit-any
+  142:11  warning  'lastError' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  152:19  error    Unexpected any. Specify a different type        @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\ai\icebreakers\route.ts
+  126:11  warning  'lastError' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  137:19  error    Unexpected any. Specify a different type        @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\ai\route.ts
+  135:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\auth-token\route.ts
+  39:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\chat\[otherUserId]\route.ts
+   83:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   93:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  151:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\chat\conversations\route.ts
+  24:49  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  65:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\discover\route.ts
+  31:26  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  48:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\notifications\unread\route.ts
+  35:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\[uid]\route.ts
+   43:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  110:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  143:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\action\route.ts
+  134:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\blocked\route.ts
+  23:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\heartbeat\route.ts
+  20:12  warning  'error' is defined but never used         @typescript-eslint/no-unused-vars
+  20:19  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\likes\route.ts
+  35:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\matches\route.ts
+  31:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\report\route.ts
+  38:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\reset-discovery\route.ts
+  41:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\route.ts
+  86:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\api\user\support\route.ts
+  26:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\error.tsx
+  5:8  warning  'Link' is defined but never used  @typescript-eslint/no-unused-vars
+
+D:\PROJECTS\flaree\app\main\chat\[id]\page.tsx
+  131:6   warning  React Hook useEffect has missing dependencies: 'fetchConversation' and 'fetchConversations'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  251:19  error    Unexpected any. Specify a different type                                                                                                         @typescript-eslint/no-explicit-any
+  336:14  warning  'err' is defined but never used                                                                                                                  @typescript-eslint/no-unused-vars
+  402:16  warning  'err' is defined but never used                                                                                                                  @typescript-eslint/no-unused-vars
+  521:19  error    Unexpected any. Specify a different type                                                                                                         @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\main\likes\page.tsx
+   16:44  error    Unexpected any. Specify a different type                                                                                                                                                        @typescript-eslint/no-explicit-any
+   27:6   warning  React Hook useEffect has missing dependencies: 'fetchAdmirers' and 'router'. Either include them or remove the dependency array                                                                 react-hooks/exhaustive-deps
+   85:14  warning  'err' is defined but never used                                                                                                                                                                 @typescript-eslint/no-unused-vars
+  150:65  error    Unexpected any. Specify a different type                                                                                                                                                        @typescript-eslint/no-explicit-any
+  150:97  error    Unexpected any. Specify a different type                                                                                                                                                        @typescript-eslint/no-explicit-any
+  152:9   warning  The 'photos' logical expression could make the dependencies of useEffect Hook (at line 160) change on every render. To fix this, wrap the initialization of 'photos' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  181:27  error    Unexpected any. Specify a different type                                                                                                                                                        @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\main\matches\page.tsx
+  16:42  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\app\not-found.tsx
+  37:25  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+  37:46  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+
+D:\PROJECTS\flaree\app\page.tsx
+  44:6  warning  React Hook useEffect has a missing dependency: 'fetchMatches'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\PROJECTS\flaree\app\privacy\page.tsx
+  35:14  warning  'err' is defined but never used  @typescript-eslint/no-unused-vars
+
+D:\PROJECTS\flaree\app\profile\page.tsx
+   35:52  error    Unexpected any. Specify a different type                                                                              @typescript-eslint/no-explicit-any
+   72:6   warning  React Hook useEffect has a missing dependency: 'fetchBlockedUsers'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  110:14  warning  'e' is defined but never used                                                                                         @typescript-eslint/no-unused-vars
+  156:19  error    Unexpected any. Specify a different type                                                                              @typescript-eslint/no-explicit-any
+  217:19  error    Unexpected any. Specify a different type                                                                              @typescript-eslint/no-explicit-any
+  269:19  error    Unexpected any. Specify a different type                                                                              @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\components\Sidebar.tsx
+  44:30  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  45:62  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  46:78  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\context\AuthContext.tsx
+   10:11  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+   14:21  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+   62:8   error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+   70:40  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+  196:5   error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+D:\PROJECTS\flaree\context\AuthContext.tsx:196:5
+  194 |     if (status === "loading") return;
+  195 |
+> 196 |     setSessionReady(true);
+      |     ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  197 |
+  198 |     if (status === "authenticated" && session?.user) {
+  199 |       void syncIdentity({  react-hooks/set-state-in-effect
+
+D:\PROJECTS\flaree\lib\firebase.ts
+  41:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\lib\mongodb.ts
+  16:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  19:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\PROJECTS\flaree\next-auth.d.ts
+  1:8  warning  'NextAuth' is defined but never used  @typescript-eslint/no-unused-vars
+
+Γ£û 105 problems (72 errors, 33 warnings)
+

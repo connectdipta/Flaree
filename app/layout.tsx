@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "../context/AuthContext";
 import { Toaster } from "react-hot-toast";
-import NotificationSystem from "../components/NotificationSystem";
+import NotificationSystem from "@/components/NotificationSystem";
+import Providers from "./providers";
+
 
 const inter = Inter({
   variable: "--font-inter",
@@ -34,11 +35,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${cormorant.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-[#0f0f14] text-white">
-        <AuthProvider>
+        <Providers>
           <Toaster position="top-center" reverseOrder={false} />
           <NotificationSystem />
           {children}
-        </AuthProvider>
+        </Providers>
       </body>
     </html>
   );

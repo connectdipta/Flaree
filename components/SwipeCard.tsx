@@ -1,8 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, type PanInfo } from "framer-motion";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { INTEREST_OPTIONS } from "../lib/interests";
 
 interface SwipeCardProps {
@@ -21,11 +21,11 @@ interface SwipeCardProps {
 export default function SwipeCard({
   profile,
   onSwipe,
-  onViewPhotos,
 }: SwipeCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [dragActive, setDragActive] = useState(false);
+  const [photoInteractionActive, setPhotoInteractionActive] = useState(false);
   const [showFullBio, setShowFullBio] = useState(false);
   const profileId = profile._id;
 
@@ -37,10 +37,14 @@ export default function SwipeCard({
   const displayInterests = (profile.interests || [])
     .filter((interest) => INTEREST_OPTIONS.includes(interest as (typeof INTEREST_OPTIONS)[number]))
     .slice(0, 5);
+  const aiMatchScore = useMemo(() => {
+    const seed = profileId.split("").reduce((total, char) => total + char.charCodeAt(0), 0);
+    return 80 + (seed % 19);
+  }, [profileId]);
 
   const handleDragEnd = (
-    _: any,
-    info: { offset: { x: number }; velocity: { x: number } }
+    _: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
   ) => {
     const swipeThreshold = 50;
     const swipeVelocity = 500;
@@ -64,34 +68,37 @@ export default function SwipeCard({
 
   const nextPhoto = (e: React.MouseEvent) => {
     e.stopPropagation();
+    setPhotoInteractionActive(true);
     setCurrentPhotoIndex((prev) => (prev + 1) % photos.length);
   };
 
   const prevPhoto = (e: React.MouseEvent) => {
     e.stopPropagation();
+    setPhotoInteractionActive(true);
     setCurrentPhotoIndex((prev) => (prev === 0 ? photos.length - 1 : prev - 1));
   };
 
-  useEffect(() => {
-    // Reset carousel when the card/profile changes.
-    setCurrentPhotoIndex(0);
-  }, [profileId]);
+  const handlePhotoInteractionStart = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    setPhotoInteractionActive(true);
+  };
 
   useEffect(() => {
-    // Auto-play images one-by-one for this profile.
-    if (photoCount <= 1 || dragActive) return;
+    // Auto-play until the user manually interacts with the photo stack.
+    if (photoCount <= 1 || dragActive || photoInteractionActive) return;
 
     const intervalId = window.setInterval(() => {
       setCurrentPhotoIndex((prev) => (prev + 1) % photoCount);
-    }, 1800);
+    }, 3200);
 
     return () => window.clearInterval(intervalId);
-  }, [photoCount, dragActive, profileId]);
+  }, [photoCount, dragActive, photoInteractionActive, profileId]);
 
   return (
     <motion.div
       ref={cardRef}
       drag="x"
+      dragListener={!photoInteractionActive}
       dragElastic={0.3}
       dragMomentum={false}
       onDragStart={() => setDragActive(true)}
@@ -106,10 +113,8 @@ export default function SwipeCard({
           src={photos[currentPhotoIndex] || photos[0]}
           alt={profile.name}
           fill
-          className="object-cover transition-transform duration-500 group-hover:scale-110"
+          className="object-cover"
           sizes="(max-width: 768px) 100vw, 480px"
-          priority
-          unoptimized
         />
 
         {/* Photo Navigation Indicators */}
@@ -131,16 +136,19 @@ export default function SwipeCard({
           <>
             <button
               onClick={prevPhoto}
+              onPointerDown={handlePhotoInteractionStart}
               className="absolute left-0 top-0 bottom-0 w-1/3 z-20 hover:bg-black/20 transition-colors"
               aria-label="Previous photo"
             />
             <button
               onClick={nextPhoto}
+              onPointerDown={handlePhotoInteractionStart}
               className="absolute right-0 top-0 bottom-0 w-1/3 z-20 hover:bg-black/20 transition-colors"
               aria-label="Next photo"
             />
             <button
               onClick={prevPhoto}
+              onPointerDown={handlePhotoInteractionStart}
               className="absolute left-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 rounded-full bg-black/45 text-white text-xl leading-none backdrop-blur-sm border border-white/20 hover:bg-black/65 transition-colors"
               aria-label="Previous photo button"
             >
@@ -148,6 +156,7 @@ export default function SwipeCard({
             </button>
             <button
               onClick={nextPhoto}
+              onPointerDown={handlePhotoInteractionStart}
               className="absolute right-4 top-1/2 -translate-y-1/2 z-30 h-10 w-10 rounded-full bg-black/45 text-white text-xl leading-none backdrop-blur-sm border border-white/20 hover:bg-black/65 transition-colors"
               aria-label="Next photo button"
             >
@@ -157,28 +166,28 @@ export default function SwipeCard({
         )}
 
         {/* Info Section */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-8 sm:p-12 z-5">
-          <div className="mb-3 w-fit px-3 py-1 rounded-full border border-secondary bg-secondary/20 backdrop-blur-md shadow-[0_0_15px_rgba(108,99,255,0.4)] text-xs font-bold text-white flex items-center gap-1.5">
-            ✨ {Math.floor(Math.random() * (99 - 80) + 80)}% AI Match
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-5 sm:p-8 lg:p-12 z-5">
+          <div className="mb-2 sm:mb-3 w-fit px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full border border-secondary bg-secondary/20 backdrop-blur-md shadow-[0_0_15px_rgba(108,99,255,0.4)] text-[9px] sm:text-xs font-bold text-white flex items-center gap-1">
+            ✨ {aiMatchScore}% AI Match
           </div>
-          <h1 className="text-5xl sm:text-6xl font-bold text-white mb-3 tracking-tight">
+          <h1 className="text-3xl sm:text-4xl lg:text-6xl font-bold text-white mb-2 sm:mb-3 tracking-tight">
             {profile.name}{" "}
-            <span className="font-light text-white/40">{profile.age}</span>
+            <span className="font-light text-white/40 text-2xl sm:text-3xl lg:text-5xl">{profile.age}</span>
           </h1>
           <p 
             onClick={(e) => {
               e.stopPropagation();
               setShowFullBio(!showFullBio);
             }}
-            className={`text-white/70 text-base sm:text-lg mb-6 leading-relaxed font-medium cursor-pointer hover:text-white transition-colors ${showFullBio ? "" : "line-clamp-2"}`}
+            className={`text-white/70 text-xs sm:text-sm lg:text-lg mb-4 sm:mb-6 leading-relaxed font-medium cursor-pointer hover:text-white transition-colors ${showFullBio ? "" : "line-clamp-2"}`}
           >
             {profile.bio || "Searching for a spark..."}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {(displayInterests.length > 0 ? displayInterests : INTEREST_OPTIONS.slice(0, 5)).map((tag: string) => (
               <span
                 key={tag}
-                className="bg-white/10 border border-white/20 backdrop-blur-xl px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold text-white/90 hover:bg-white/15 transition-colors"
+                className="bg-white/10 border border-white/20 backdrop-blur-xl px-2 sm:px-3 lg:px-4 py-0.5 sm:py-1 lg:py-1.5 rounded-full text-[8px] sm:text-xs lg:text-xs font-semibold text-white/90 hover:bg-white/15 transition-colors"
               >
                 {tag}
               </span>
@@ -187,9 +196,9 @@ export default function SwipeCard({
         </div>
 
         {/* Badges */}
-        <div className="absolute top-6 right-6 z-20 flex gap-3">
+        <div className="absolute top-4 sm:top-6 right-4 sm:right-6 z-20 flex gap-3">
           {photos.length > 1 && (
-            <div className="bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-full text-xs font-semibold text-white">
+            <div className="bg-black/40 backdrop-blur-md px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-xs font-semibold text-white">
               {currentPhotoIndex + 1}/{photos.length}
             </div>
           )}

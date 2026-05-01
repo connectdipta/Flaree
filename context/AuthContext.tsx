@@ -1,17 +1,36 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, User as FirebaseUser } from "firebase/auth";
-import { auth } from "../lib/firebase";
+import { useSession } from "next-auth/react";
+import { auth } from "@/lib/firebase";
+
+export interface DbUser {
+  firebaseUid: string;
+  email: string;
+  name: string;
+  role: string;
+  photos?: string[];
+  [key: string]: any;
+}
 
 interface AuthContextType {
   user: FirebaseUser | null;
-  dbUser: any | null;
+  dbUser: DbUser | null;
   token: string | null;
   loading: boolean;
   refreshDbUser: () => Promise<void>;
+  setDbUser: (user: DbUser) => void;
   getAuthHeaders: () => Record<string, string>;
 }
+
+type Identity = {
+  uid?: string | null;
+  email?: string | null;
+  name?: string | null;
+  image?: string | null;
+  fallbackUser?: FirebaseUser | null;
+};
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
@@ -19,58 +38,132 @@ const AuthContext = createContext<AuthContextType>({
   token: null,
   loading: true,
   refreshDbUser: async () => {},
+  setDbUser: () => {},
   getAuthHeaders: () => ({}),
 });
 
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [dbUser, setDbUser] = useState<any | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+const createSyntheticUser = ({ uid, email, name, image }: Identity): FirebaseUser => ({
+  uid: uid || email || "",
+  email: email || null,
+  displayName: name || null,
+  photoURL: image || null,
+  emailVerified: true,
+  isAnonymous: false,
+  phoneNumber: null,
+  metadata: {
+    creationTime: "",
+    lastSignInTime: "",
+  },
+  providerData: [],
+  providerId: "nextauth",
+  refreshToken: "",
+  tenantId: null,
+  delete: async () => {},
+  getIdToken: async () => "",
+  getIdTokenResult: async () => ({
+    authTime: "",
+    claims: {},
+    expirationTime: "",
+    issuedAtTime: "",
+    signInProvider: null,
+    signInSecondFactor: null,
+    token: "",
+  } as unknown as import("firebase/auth").IdTokenResult),
+  reload: async () => {},
+  toJSON: () => ({}),
+} as unknown as FirebaseUser);
 
-  const fetchTokenAndUser = async (firebaseUser: FirebaseUser) => {
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const { data: session, status } = useSession();
+  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [dbUser, setDbUser] = useState<DbUser | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [firebaseReady, setFirebaseReady] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+
+  const clearSessionState = useCallback(() => {
+    setUser(null);
+    setDbUser(null);
+    setToken(null);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("flaree_token");
+    }
+  }, []);
+
+  const syncIdentity = useCallback(async (identity: Identity) => {
+    const uid = identity.uid?.trim() || "";
+    const email = identity.email?.trim() || "";
+
+    if (!uid && !email) {
+      clearSessionState();
+      return;
+    }
+
     try {
-      // First try to get JWT token
-      const tokenRes = await fetch("/api/auth/token", {
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const res = await fetch(`${origin}/api/auth-token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          firebaseUid: firebaseUser.uid,
-          email: firebaseUser.email,
-        }),
+        body: JSON.stringify({ firebaseUid: uid || undefined, email: email || undefined }),
       });
 
-      if (tokenRes.ok) {
-        const tokenData = await tokenRes.json();
-        setToken(tokenData.token || null);
-        setDbUser(tokenData.user || null);
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.user) {
+        setDbUser(data.user);
+        setToken(data.token || null);
         if (typeof window !== "undefined") {
-          if (tokenData.token) {
-            localStorage.setItem("flaree_token", tokenData.token);
+          if (data.token) {
+            localStorage.setItem("flaree_token", data.token);
           } else {
             localStorage.removeItem("flaree_token");
           }
         }
+
+        const sourceUser = identity.fallbackUser || createSyntheticUser({
+          uid: data.user.firebaseUid || uid,
+          email: data.user.email || email,
+          name: data.user.name || identity.name || null,
+          image: data.user.photos?.[0] || identity.image || null,
+        });
+
+        setUser(sourceUser);
         return;
       }
 
-      // Fallback: user might not exist in DB yet (new signup)
-      const res = await fetch(`/api/user/${firebaseUser.uid}?allowMissing=1`);
-      if (res.ok) {
-        const data = await res.json();
-        setDbUser(data.user || null);
-      } else {
-        setDbUser(null);
-      }
-    } catch (err) {
-      console.error("AuthContext fetch error:", err);
       setDbUser(null);
+      setToken(null);
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("flaree_token");
+      }
+      setUser(identity.fallbackUser || createSyntheticUser({ uid, email, name: identity.name, image: identity.image }));
+    } catch (error) {
+      console.error("AuthContext sync error:", error);
+      clearSessionState();
     }
-  };
+  }, [clearSessionState]);
 
   const refreshDbUser = useCallback(async () => {
-    if (user) await fetchTokenAndUser(user);
-  }, [user]);
+    if (user) {
+      await syncIdentity({
+        uid: user.uid,
+        email: user.email,
+        name: user.displayName,
+        image: user.photoURL,
+        fallbackUser: user,
+      });
+      return;
+    }
+
+    if (status === "authenticated" && session?.user) {
+      await syncIdentity({
+        uid: session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+        image: session.user.image,
+      });
+    }
+  }, [session, status, syncIdentity, user]);
 
   const getAuthHeaders = useCallback((): Record<string, string> => {
     const storedToken = token || (typeof window !== "undefined" ? localStorage.getItem("flaree_token") : null);
@@ -85,21 +178,47 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser);
+      setFirebaseReady(true);
+
       if (firebaseUser) {
-        await fetchTokenAndUser(firebaseUser);
-      } else {
-        setDbUser(null);
-        setToken(null);
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("flaree_token");
-        }
+        await syncIdentity({
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          name: firebaseUser.displayName,
+          image: firebaseUser.photoURL,
+          fallbackUser: firebaseUser,
+        });
+        return;
       }
-      setLoading(false);
+
+      if (status !== "authenticated") {
+        clearSessionState();
+      }
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [clearSessionState, status, syncIdentity]);
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    queueMicrotask(() => setSessionReady(true));
+
+    if (status === "authenticated" && session?.user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void syncIdentity({
+        uid: session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+        image: session.user.image,
+      });
+      return;
+    }
+
+    if (status === "unauthenticated" && !auth.currentUser) {
+      clearSessionState();
+    }
+  }, [clearSessionState, session, status, syncIdentity]);
 
   useEffect(() => {
     if (!user || !dbUser) return;
@@ -107,7 +226,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const reportActivity = async () => {
       try {
         const headers = getAuthHeaders();
-        fetch("/api/user/heartbeat", {
+        const origin = typeof window !== "undefined" ? window.location.origin : "";
+        fetch(`${origin}/api/user/heartbeat`, {
           method: "POST",
           headers,
           body: JSON.stringify({ uid: user.uid }),
@@ -120,10 +240,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     reportActivity();
     const interval = setInterval(reportActivity, 30000);
     return () => clearInterval(interval);
-  }, [user, dbUser, getAuthHeaders]);
+  }, [dbUser, getAuthHeaders, user]);
+
+  const loading = useMemo(() => !(firebaseReady && sessionReady), [firebaseReady, sessionReady]);
 
   return (
-    <AuthContext.Provider value={{ user, dbUser, token, loading, refreshDbUser, getAuthHeaders }}>
+    <AuthContext.Provider value={{ user, dbUser, token, loading, refreshDbUser, setDbUser, getAuthHeaders }}>
       {children}
     </AuthContext.Provider>
   );
