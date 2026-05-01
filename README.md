@@ -1,7 +1,11 @@
 <div align="center">
-  <img src="https://via.placeholder.com/150/000000/FFFFFF/?text=Flaree" alt="Flaree Logo" width="150" height="150" />
+  <img src="https://flaree.vercel.app/favicon.png" alt="Flaree Logo" width="150" height="150" />
   <h1>Flaree Dating Platform</h1>
   <p>A modern, high-performance dating and social discovery platform built with Next.js, React, and MongoDB.</p>
+
+  <a href="https://flaree.vercel.app" target="_blank">
+    <img src="https://img.shields.io/badge/Live_Demo-🚀_Visit_Flaree.vercel.app-FF3366?style=for-the-badge&logo=vercel" alt="Live Demo" />
+  </a>
 </div>
 
 ---
@@ -31,6 +35,17 @@ The platform includes advanced features such as AI-assisted conversation starter
 - **Content Moderation**: Tools to review flagged profiles and manage community standards.
 
 ## 🛠️ Technology Stack
+
+<div align="center">
+  <img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" />
+  <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=white" alt="Firebase" />
+  <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" />
+</div>
+<br />
 
 | Category | Technologies |
 |---|---|
